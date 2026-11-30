@@ -1,0 +1,21 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:caffefood;MODE=MySQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  flyway:
+    enabled: false
+  cloud:
+    discovery:
+      enabled: false
+eureka:
+  client:
+    enabled: false
+app:
+  jwt:
+    secret: test-secret-key-must-be-at-least-256-bits-long-for-hmac
+    expiration-ms: 3600000

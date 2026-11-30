@@ -1,0 +1,6 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import React from 'react';
+import { cn } from '@/utils/cn';
+export function PageHeader({ title, description, actions, breadcrumbs, className, }) {
+    return (_jsxs("div", { className: cn('mb-6 md:mb-8', className), children: [breadcrumbs && breadcrumbs.length > 0 && (_jsx("nav", { className: "flex items-center gap-2 text-xs text-espresso/50 mb-2", children: breadcrumbs.map((crumb, idx) => (_jsxs(React.Fragment, { children: [crumb.href ? (_jsx("a", { href: crumb.href, className: "hover:text-terracotta transition-colors", children: crumb.label })) : (_jsx("span", { className: "text-espresso/70 font-medium", children: crumb.label })), idx < breadcrumbs.length - 1 && _jsx("span", { children: "/" })] }, idx))) })), _jsxs("div", { className: "flex flex-col md:flex-row md:items-center justify-between gap-4", children: [_jsxs("div", { children: [_jsx("h1", { className: "text-xl md:text-2xl font-bold text-espresso tracking-tight", children: title }), description && _jsx("p", { className: "text-xs md:text-sm text-espresso/60 mt-1", children: description })] }), actions && _jsx("div", { className: "flex items-center gap-2.5 shrink-0", children: actions })] })] }));
+}
