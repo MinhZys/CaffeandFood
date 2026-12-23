@@ -10,10 +10,19 @@ interface LoginResponse {
   user: User;
 }
 
+interface RegisterPayload {
+  username: string;
+  password: string;
+  fullName: string;
+  email?: string;
+  phone?: string;
+}
+
 interface AuthState {
   user: User | null;
   isAuthenticated: boolean;
   login: (username: string, password: string) => Promise<User>;
+  register: (payload: RegisterPayload) => Promise<User>;
   logout: () => Promise<void>;
 }
 
@@ -26,6 +35,15 @@ export const useAuthStore = create<AuthState>()(
         const { data } = await apiClient.post<LoginResponse>(
           API_ENDPOINTS.AUTH.LOGIN,
           { username, password }
+        );
+        localStorage.setItem('caffefood_token', data.accessToken);
+        set({ user: data.user, isAuthenticated: true });
+        return data.user;
+      },
+      register: async (payload) => {
+        const { data } = await apiClient.post<LoginResponse>(
+          API_ENDPOINTS.AUTH.REGISTER,
+          payload
         );
         localStorage.setItem('caffefood_token', data.accessToken);
         set({ user: data.user, isAuthenticated: true });

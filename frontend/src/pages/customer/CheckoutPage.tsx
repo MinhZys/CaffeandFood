@@ -1,30 +1,108 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCartStore } from '@/stores/useCartStore';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { createOrder, listTables, TableResponse } from '@/api/orders';
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { formatCurrency } from '@/utils/formatters';
 import { ArrowLeft, CheckCircle2, QrCode, Banknote } from 'lucide-react';
 import { toast } from '@/stores/useToastStore';
-import { useOrderStore } from '@/stores/useOrderStore';
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
-  const { items, currentTable, clearCart, getSubtotal } = useCartStore();
+  const { items, currentTable, tableToken, setTable, clearCart, getSubtotal } = useCartStore();
+  const { user } = useAuthStore();
   const subtotal = getSubtotal();
+
+  const [tables, setTables] = useState<TableResponse[]>([]);
+  const [selectedTableId, setSelectedTableId] = useState<number | undefined>(currentTable?.id);
   const [paymentMethod, setPaymentMethod] = useState<'CASH' | 'QR_TRANSFER'>('QR_TRANSFER');
   const [orderNote, setOrderNote] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { addOrder } = useOrderStore();
 
-  const handleConfirmOrder = () => {
+  useEffect(() => {
+    listTables()
+      .then((data) => {
+        setTables(data);
+        if (currentTable?.id) {
+          setSelectedTableId(currentTable.id);
+        } else if (tableToken) {
+          const matched = data.find((t) => t.qrToken === tableToken);
+          if (matched) {
+            setSelectedTableId(matched.id);
+            setTable({ ...matched, status: matched.status === 'OUT_OF_SERVICE' ? 'RESERVED' : matched.status });
+          }
+        } else if (data.length > 0) {
+          const firstAvail = data.find((t) => t.status === 'AVAILABLE') || data[0];
+          setSelectedTableId(firstAvail.id);
+        }
+      })
+      .catch(() => {
+        toast.error('Không thể tải danh sách bàn từ hệ thống');
+      });
+  }, [currentTable?.id, tableToken]);
+
+  const handleConfirmOrder = async () => {
+    if (!selectedTableId && !tableToken) {
+      toast.error('Vui lòng chọn bàn trước khi đặt món');
+      return;
+    }
     setIsSubmitting(true);
-    window.setTimeout(() => {
-      const order = addOrder(items, currentTable, paymentMethod, orderNote);
+    try {
+      const created = await createOrder({
+        tableId: selectedTableId,
+        tableToken: tableToken || undefined,
+        createdByUserId: user?.id,
+        note: orderNote.trim() || undefined,
+        items: items.map((item) => {
+          const options: { groupName: string; optionName: string; priceDelta: number }[] = [];
+          if (item.selectedSize) {
+            options.push({
+              groupName: 'Size',
+              optionName: item.selectedSize.name,
+              priceDelta: item.selectedSize.priceDelta || 0,
+            });
+          }
+          if (item.selectedToppings && item.selectedToppings.length > 0) {
+            item.selectedToppings.forEach((t) => {
+              options.push({
+                groupName: 'Topping',
+                optionName: t.name,
+                priceDelta: t.priceDelta || 0,
+              });
+            });
+          }
+          return {
+            productId: item.menuItem.id,
+            productName: item.menuItem.name,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            note: item.note || undefined,
+            options,
+          };
+        }),
+      });
+
+      const chosen = tables.find((t) => t.id === created.tableId);
+      if (chosen) {
+        setTable({
+          ...chosen,
+          status: 'OCCUPIED',
+          currentOrderId: created.id,
+          currentOrderTotal: created.totalAmount,
+        });
+      }
+
       clearCart();
-      toast.success('Đã ghi nhận đơn hàng thành công!');
-      navigate(`/order/${order.orderCode}`);
-    }, 300);
+      toast.success(`Đã gửi đơn hàng ${created.orderCode} tới quầy nhân viên!`);
+      navigate(`/order/${created.orderCode}`);
+    } catch (error: any) {
+      const msg = error?.response?.data?.message || 'Không thể tạo đơn hàng. Vui lòng thử lại.';
+      toast.error(msg);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   if (items.length === 0) {
@@ -51,7 +129,7 @@ export default function CheckoutPage() {
       <div>
         <h1 className="text-xl font-black text-espresso">Xác nhận đặt món</h1>
         <p className="text-xs text-espresso/60 mt-1">
-          Kiểm tra thông tin bàn và phương thức thanh toán trước khi đặt món.
+          Đơn hàng sẽ được gửi trực tiếp tới quầy nhân viên để xác nhận và chuyển vào bếp.
         </p>
       </div>
 
@@ -60,22 +138,37 @@ export default function CheckoutPage() {
           <CardTitle>Thông tin nhận món</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="flex items-center justify-between p-3 bg-cream rounded-xl border border-[#EDE5DA]">
-            <div>
-              <div className="text-xs text-espresso/60">Vị trí bàn</div>
-              <div className="text-sm font-bold text-espresso">
-                {currentTable ? `${currentTable.name} (Tầng ${currentTable.floor})` : 'Chưa xác định'}
-              </div>
-            </div>
+          <div>
+            <label className="block text-xs font-bold text-espresso uppercase tracking-wider mb-1.5">
+              Chọn bàn phục vụ
+            </label>
+            <select
+              value={selectedTableId ?? ''}
+              onChange={(e) => {
+                const id = Number(e.target.value);
+                setSelectedTableId(id);
+                const t = tables.find((x) => x.id === id);
+                if (t) {
+                  setTable({ ...t, status: t.status === 'OUT_OF_SERVICE' ? 'RESERVED' : t.status });
+                }
+              }}
+              className="w-full bg-cream border border-[#DDD5CA] rounded-xl text-sm font-semibold p-3 text-espresso focus:outline-none focus:border-terracotta focus:ring-1 focus:ring-terracotta"
+            >
+              {tables.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name} — Tầng {t.floor} ({t.capacity} chỗ){t.status === 'OCCUPIED' ? ' • Đang có khách' : ' • Trống'}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div>
             <label className="block text-xs font-bold text-espresso uppercase tracking-wider mb-1.5">
-              Lời nhắn cho quầy
+              Lời nhắn cho quầy / bếp
             </label>
             <input
               type="text"
-              placeholder="Ví dụ: Ít ngọt, không đá..."
+              placeholder="Ví dụ: Ít ngọt, không đá, mang ra cùng lúc..."
               value={orderNote}
               onChange={(e) => setOrderNote(e.target.value)}
               className="w-full bg-cream border border-[#DDD5CA] rounded-xl text-xs p-3 text-espresso focus:outline-none focus:border-terracotta focus:ring-1 focus:ring-terracotta"
@@ -86,7 +179,7 @@ export default function CheckoutPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Phương thức thanh toán</CardTitle>
+          <CardTitle>Phương thức thanh toán dự kiến</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2.5">
           <button
@@ -105,7 +198,7 @@ export default function CheckoutPage() {
               <div>
                 <div className="text-sm font-bold text-espresso">Chuyển khoản / QR</div>
                 <div className="text-xs text-espresso/60 font-normal">
-                  Thanh toán bằng mã QR hoặc ví ngân hàng
+                  Thanh toán bằng mã QR tại quầy thu ngân
                 </div>
               </div>
             </div>
@@ -160,7 +253,7 @@ export default function CheckoutPage() {
           onClick={handleConfirmOrder}
           isLoading={isSubmitting}
         >
-          Xác nhận đặt món
+          Gửi đơn đặt món
         </Button>
       </Card>
     </div>

@@ -65,6 +65,7 @@ export default function UsersPage() {
     KITCHEN: 'default',
     CASHIER: 'sage',
     STAFF: 'neutral',
+    CUSTOMER: 'neutral',
   };
 
   const handleOpenAdd = () => {

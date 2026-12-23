@@ -6,10 +6,11 @@ export const roleLandingPages: Record<UserRole, string> = {
   STAFF: '/admin/orders',
   KITCHEN: '/kitchen',
   CASHIER: '/admin/cashier',
+  CUSTOMER: '/menu',
 };
 
 export function getRoleLandingPage(role: UserRole): string {
-  return roleLandingPages[role];
+  return roleLandingPages[role] || '/menu';
 }
 
 export const roleAllowedPaths: Record<UserRole, string[]> = {
@@ -29,6 +30,7 @@ export const roleAllowedPaths: Record<UserRole, string[]> = {
   STAFF: ['/admin/dashboard', '/admin/orders', '/admin/tables'],
   KITCHEN: ['/kitchen', '/admin/kitchen'],
   CASHIER: ['/admin/dashboard', '/admin/cashier', '/admin/orders'],
+  CUSTOMER: [],
 };
 
 export function canRoleAccess(role: UserRole | undefined, pathname: string): boolean {

@@ -2,8 +2,10 @@ package com.caffefood.auth.controller;
 
 import com.caffefood.auth.dto.LoginRequest;
 import com.caffefood.auth.dto.LoginResponse;
+import com.caffefood.auth.dto.RegisterRequest;
 import com.caffefood.auth.service.AuthService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -36,6 +38,16 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
+    }
+
+    @PostMapping("/register")
+    public ResponseEntity<LoginResponse> register(@Valid @RequestBody RegisterRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<UserDto> me(@RequestHeader(value = "Authorization", required = false) String authHeader) {
+        return ResponseEntity.ok(authService.getCurrentUser(authHeader));
     }
 
     @PostMapping("/logout")

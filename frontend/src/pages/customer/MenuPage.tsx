@@ -10,10 +10,11 @@ import { toast } from '@/stores/useToastStore';
 import { Plus, Check, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { getMenuCategories, getMenuProducts } from '@/api/menu';
+import { getTableByToken } from '@/api/orders';
 
 export default function MenuPage() {
   const { token } = useParams<{ token?: string }>();
-  const { setTableByToken, currentTable, addItem } = useCartStore();
+  const { setTableByToken, setTable, currentTable, addItem } = useCartStore();
 
   const [selectedCategory, setSelectedCategory] = useState<number>(0); // 0 = Tất cả
   const [searchQuery, setSearchQuery] = useState('');
@@ -31,10 +32,20 @@ export default function MenuPage() {
 
   // Tự động nhận diện bàn từ QR token
   useEffect(() => {
-    if (token) {
-      setTableByToken(token);
-    }
-  }, [token, setTableByToken]);
+    if (!token) return;
+    setTableByToken(token);
+    getTableByToken(token)
+      .then((table) => {
+        setTable({
+          ...table,
+          status: table.status === 'OUT_OF_SERVICE' ? 'RESERVED' : table.status,
+        });
+        toast.success(`Đã nhận diện: ${table.name} (Tầng ${table.floor})`);
+      })
+      .catch(() => {
+        toast.error('Mã QR không hợp lệ hoặc đã bị vô hiệu hóa.');
+      });
+  }, [token, setTableByToken, setTable]);
 
   useEffect(() => {
     let cancelled = false;

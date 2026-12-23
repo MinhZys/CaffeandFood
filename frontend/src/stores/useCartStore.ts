@@ -6,6 +6,7 @@ interface CartState {
   currentTable: RestaurantTable | null;
   tableToken: string | null;
   setTableByToken: (token: string) => void;
+  setTable: (table: RestaurantTable | null) => void;
   addItem: (
     item: MenuItem,
     options?: {
@@ -27,6 +28,8 @@ export const useCartStore = create<CartState>((set, get) => ({
   currentTable: null,
   tableToken: null,
   setTableByToken: (token: string) => set({ tableToken: token }),
+  setTable: (table: RestaurantTable | null) =>
+    set({ currentTable: table, tableToken: table?.qrToken ?? null }),
   addItem: (menuItem, options) => {
     const size = options?.size;
     const toppings = options?.toppings || [];

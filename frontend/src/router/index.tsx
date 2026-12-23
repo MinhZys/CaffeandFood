@@ -10,9 +10,11 @@ import MenuPage from '@/pages/customer/MenuPage';
 import CartPage from '@/pages/customer/CartPage';
 import CheckoutPage from '@/pages/customer/CheckoutPage';
 import OrderDetailPage from '@/pages/customer/OrderDetailPage';
+import MyOrdersPage from '@/pages/customer/MyOrdersPage';
 
 // Auth & Error Pages
 import LoginPage from '@/pages/auth/LoginPage';
+import RegisterPage from '@/pages/auth/RegisterPage';
 import NotFoundPage from '@/pages/auth/NotFoundPage';
 import UnauthorizedPage from '@/pages/auth/UnauthorizedPage';
 
@@ -43,6 +45,10 @@ export const router = createBrowserRouter([
     element: <LoginPage />,
   },
   {
+    path: '/register',
+    element: <RegisterPage />,
+  },
+  {
     path: '/unauthorized',
     element: <UnauthorizedPage />,
   },
@@ -55,6 +61,7 @@ export const router = createBrowserRouter([
       { path: '/menu/:token', element: <MenuPage /> },
       { path: '/cart', element: <CartPage /> },
       { path: '/checkout', element: <CheckoutPage /> },
+      { path: '/orders', element: <MyOrdersPage /> },
       { path: '/order/:orderCode', element: <OrderDetailPage /> },
     ],
   },

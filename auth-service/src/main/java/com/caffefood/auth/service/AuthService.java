@@ -2,8 +2,10 @@ package com.caffefood.auth.service;
 
 import com.caffefood.auth.dto.LoginRequest;
 import com.caffefood.auth.dto.LoginResponse;
+import com.caffefood.auth.dto.RegisterRequest;
 import com.caffefood.auth.dto.UserDto;
 import com.caffefood.auth.dto.UserRequest;
+import com.caffefood.auth.entity.Role;
 import com.caffefood.auth.entity.User;
 import com.caffefood.auth.repository.UserRepository;
 import com.caffefood.auth.security.JwtService;
@@ -44,6 +46,45 @@ public class AuthService {
         String token = jwtService.generateToken(user);
         UserDto userDto = toDto(user);
         return new LoginResponse(token, jwtService.getExpirationMs(), userDto);
+    }
+
+    @Transactional
+    public LoginResponse register(RegisterRequest request) {
+        String normalizedUsername = request.username().trim();
+        if (userRepository.existsByUsername(normalizedUsername)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Tên đăng nhập đã tồn tại");
+        }
+        User user = new User();
+        user.setUsername(normalizedUsername);
+        user.setFullName(request.fullName().trim());
+        user.setEmail(request.email() == null || request.email().isBlank() ? null : request.email().trim());
+        user.setPhone(request.phone() == null || request.phone().isBlank() ? null : request.phone().trim());
+        user.setRole(Role.CUSTOMER);
+        user.setPasswordHash(passwordEncoder.encode(request.password()));
+        user.setActive(true);
+        User saved = userRepository.save(user);
+        String token = jwtService.generateToken(saved);
+        return new LoginResponse(token, jwtService.getExpirationMs(), toDto(saved));
+    }
+
+    @Transactional(readOnly = true)
+    public UserDto getCurrentUser(String authHeader) {
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Chưa đăng nhập");
+        }
+        String token = authHeader.substring(7).trim();
+        String username;
+        try {
+            username = jwtService.extractUsername(token);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token không hợp lệ hoặc đã hết hạn");
+        }
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Không tìm thấy tài khoản"));
+        if (!user.isActive()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Tài khoản đã bị vô hiệu hóa");
+        }
+        return toDto(user);
     }
 
     // Phương thức: Lấy danh sách tài khoản theo từ khóa và phân trang.

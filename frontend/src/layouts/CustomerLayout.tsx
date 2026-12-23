@@ -1,17 +1,28 @@
-import { Outlet, Link, useLocation } from 'react-router-dom';
-import { Coffee, ShoppingBag, Utensils } from 'lucide-react';
+import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
+import { Coffee, ShoppingBag, Utensils, ClipboardList, LogIn, LogOut, User as UserIcon } from 'lucide-react';
 import { useCartStore } from '@/stores/useCartStore';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { formatCurrency } from '@/utils/formatters';
 import { motion, AnimatePresence } from 'motion/react';
+import { toast } from '@/stores/useToastStore';
 
 export function CustomerLayout() {
   const location = useLocation();
+  const navigate = useNavigate();
   const { currentTable, getTotalItemsCount, getSubtotal } = useCartStore();
+  const { user, isAuthenticated, logout } = useAuthStore();
   const totalItems = getTotalItemsCount();
   const subtotal = getSubtotal();
 
   const isCartPage = location.pathname.includes('/cart');
   const isCheckoutPage = location.pathname.includes('/checkout');
+  const isOrdersPage = location.pathname.includes('/orders') || location.pathname.includes('/order/');
+
+  const handleLogout = async () => {
+    await logout();
+    toast.success('Đã đăng xuất');
+    navigate('/menu');
+  };
 
   return (
     <div className="min-h-screen bg-cream flex flex-col pb-20 md:pb-6">
@@ -32,15 +43,69 @@ export function CustomerLayout() {
             </div>
           </Link>
 
-          {/* Table Badge */}
-          {currentTable && (
-            <div className="flex items-center gap-2 bg-cream px-3 py-1.5 rounded-full border border-[#DDD5CA]">
-              <span className="w-2 h-2 rounded-full bg-sage animate-pulse" />
-              <span className="text-xs font-bold text-espresso">
-                {currentTable.name}
-              </span>
-            </div>
-          )}
+          {/* Table Badge & Auth Actions */}
+          <div className="flex items-center gap-2">
+            {currentTable && (
+              <div className="hidden sm:flex items-center gap-1.5 bg-cream px-3 py-1.5 rounded-full border border-[#DDD5CA]">
+                <span className="w-2 h-2 rounded-full bg-sage animate-pulse" />
+                <span className="text-xs font-bold text-espresso">
+                  {currentTable.name}
+                </span>
+              </div>
+            )}
+
+            <Link
+              to="/orders"
+              className={`hidden md:inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl border transition-colors ${
+                isOrdersPage
+                  ? 'bg-terracotta-light border-terracotta text-terracotta'
+                  : 'bg-cream border-[#EDE5DA] text-espresso/80 hover:text-espresso'
+              }`}
+            >
+              <ClipboardList className="w-3.5 h-3.5" />
+              Đơn của tôi
+            </Link>
+
+            {isAuthenticated && user ? (
+              <div className="flex items-center gap-1.5">
+                {user.role !== 'CUSTOMER' && (
+                  <Link
+                    to={user.role === 'KITCHEN' ? '/kitchen' : '/admin/orders'}
+                    className="hidden sm:inline-flex items-center text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-espresso text-honey hover:opacity-90"
+                  >
+                    Quản trị
+                  </Link>
+                )}
+                <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-cream border border-[#EDE5DA] text-xs font-bold text-espresso">
+                  <UserIcon className="w-3.5 h-3.5 text-terracotta" />
+                  <span className="max-w-[100px] truncate">{user.fullName}</span>
+                </div>
+                <button
+                  onClick={handleLogout}
+                  title="Đăng xuất"
+                  className="p-2 rounded-xl border border-[#EDE5DA] text-espresso/70 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5">
+                <Link
+                  to="/login"
+                  className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-xl border border-[#EDE5DA] text-espresso hover:bg-cream transition-colors"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  Đăng nhập
+                </Link>
+                <Link
+                  to="/register"
+                  className="hidden sm:inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-xl bg-terracotta text-white hover:opacity-90 transition-opacity"
+                >
+                  Đăng ký
+                </Link>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -77,6 +77,19 @@ export default function LoginPage() {
             </Button>
           </form>
 
+          <div className="text-center text-xs text-espresso/60 pt-2 border-t border-[#F2ECE3] space-y-2">
+            <p>
+              Khách hàng mới?{' '}
+              <Link to="/register" className="font-bold text-terracotta hover:underline">
+                Đăng ký tài khoản ngay
+              </Link>
+            </p>
+            <p>
+              <Link to="/menu" className="font-semibold text-espresso/70 hover:text-espresso">
+                ← Xem thực đơn & gọi món
+              </Link>
+            </p>
+          </div>
         </div>
       </motion.div>
     </div>
